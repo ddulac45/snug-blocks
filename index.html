@@ -245,6 +245,10 @@ function makeRound(name, shape, maxPieces) {
   const cellCount = shape.join('').split('#').length - 1;
   return { name, shape, rows: shape.length, cols: shape[0].length, cellCount, minSize: 3, maxSize: 5, maxPieces };
 }
+// Rounds 13-24 use pieces of 2 to 6 squares.
+function makeHardRound(name, shape, maxPieces) {
+  return { ...makeRound(name, shape, maxPieces), minSize: 2, maxSize: 6 };
+}
 
 const ROUNDS = [
   makeRound('Round 1', squareShape(8), 19),
@@ -358,6 +362,180 @@ const ROUNDS = [
     '..#########..',
     '...#######...',
   ], 34),
+  makeHardRound('Round 13', [ // an arrow
+    '........##....',
+    '........###...',
+    '........####..',
+    '........#####.',
+    '##############',
+    '##############',
+    '##############',
+    '##############',
+    '........#####.',
+    '........####..',
+    '........###...',
+    '........##....',
+  ], 23),
+  makeHardRound('Round 14', [ // an hourglass
+    '############',
+    '############',
+    '.##########.',
+    '..########..',
+    '...######...',
+    '....####....',
+    '....####....',
+    '...######...',
+    '..########..',
+    '.##########.',
+    '############',
+    '############',
+  ], 29),
+  makeHardRound('Round 15', [ // a picture frame with a big empty middle
+    '############',
+    '############',
+    '############',
+    '###......###',
+    '###......###',
+    '###......###',
+    '###......###',
+    '###......###',
+    '###......###',
+    '############',
+    '############',
+    '############',
+  ], 30),
+  makeHardRound('Round 16', [ // a pine tree
+    '......##......',
+    '.....####.....',
+    '....######....',
+    '...########...',
+    '.....####.....',
+    '...########...',
+    '..##########..',
+    '.....####.....',
+    '..##########..',
+    '.############.',
+    '##############',
+    '.....####.....',
+    '.....####.....',
+  ], 25),
+  makeHardRound('Round 17', [ // a fish with an eye and a tail
+    '.....######.....',
+    '...##########..#',
+    '..############.#',
+    '.##.##########.#',
+    '.###############',
+    '.###############',
+    '.###############',
+    '..##########...#',
+    '...########....#',
+    '.....####.......',
+  ], 31),
+  makeHardRound('Round 18', [ // a rocket with a window and fins
+    '......##......',
+    '.....####.....',
+    '....######....',
+    '....######....',
+    '....##..##....',
+    '....##..##....',
+    '....######....',
+    '....######....',
+    '...########...',
+    '..##########..',
+    '.###.####.###.',
+    '.##..####..##.',
+    '.#...#..#...#.',
+  ], 22),
+  makeHardRound('Round 19', [ // a crown with jewel holes
+    '#.....##.....#',
+    '##...####...##',
+    '###.######.###',
+    '##############',
+    '##.###..###.##',
+    '##############',
+    '##############',
+    '#.##.####.##.#',
+    '##############',
+    '##############',
+  ], 31),
+  makeHardRound('Round 20', [ // a ghost with eyes and a wavy bottom
+    '....######....',
+    '..##########..',
+    '.############.',
+    '.############.',
+    '.###..###..##.',
+    '.###..###..##.',
+    '.############.',
+    '.############.',
+    '.############.',
+    '.############.',
+    '.############.',
+    '.##.###.###.#.',
+    '.#...#...#..#.',
+  ], 35),
+  makeHardRound('Round 21', [ // a lightning bolt
+    '.......#######',
+    '......#######.',
+    '.....#######..',
+    '....#######...',
+    '...#######....',
+    '..############',
+    '.############.',
+    '############..',
+    '.....######...',
+    '....######....',
+    '...######.....',
+    '..######......',
+    '.#####........',
+    '####..........',
+  ], 29),
+  makeHardRound('Round 22', [ // a skull with eyes, nose and teeth
+    '...########...',
+    '..##########..',
+    '.############.',
+    '##############',
+    '###....##....#',
+    '###....##....#',
+    '####..####..##',
+    '##############',
+    '.#####..#####.',
+    '..##########..',
+    '..#.##.##.#...',
+    '..##########..',
+    '...########...',
+  ], 34),
+  makeHardRound('Round 23', [ // a spiral
+    '##############',
+    '##############',
+    '##..........##',
+    '##..........##',
+    '##..######..##',
+    '##..######..##',
+    '##..##..##..##',
+    '##..##..##..##',
+    '##..##......##',
+    '##..##......##',
+    '##..##########',
+    '##..##########',
+    '##............',
+    '##############',
+  ], 35),
+  makeHardRound('Round 24', [ // the final boss: a monster with horns, eyes and a big toothy mouth
+    '#............#',
+    '##..........##',
+    '###.######.###',
+    '##############',
+    '##############',
+    '##...####...##',
+    '##...####...##',
+    '##############',
+    '###.#.##.#.###',
+    '##..........##',
+    '###.#.##.#.###',
+    '##############',
+    '.############.',
+    '..##########..',
+  ], 37),
 ];
 const OUTSIDE = 'outside'; // board value for a spot that isn't part of the board
 const POINTS_PER_FILLED_SQUARE = 10;
@@ -404,6 +582,7 @@ function generatePuzzle(round) {
 
 function tryCutGrid({ shape, rows, cols, minSize, maxSize, maxPieces }) {
   const taken = shape.map((row) => [...row].map((ch) => ch === '.'));
+  const owner = shape.map((row) => [...row].map(() => null)); // which piece covers each square
   const pieces = [];
   for (let r = 0; r < rows; r++) {
     for (let c = 0; c < cols; c++) {
@@ -418,12 +597,31 @@ function tryCutGrid({ shape, rows, cols, minSize, maxSize, maxPieces }) {
         taken[nr][nc] = true;
         cells.push([nr, nc]);
       }
-      if (cells.length < minSize) return null;
+      if (cells.length < minSize) {
+        // Too small to be a piece: join it onto a neighboring piece that still has room.
+        const id = pickHost(cells, owner, pieces, maxSize);
+        if (id === null) return null;
+        for (const [cr, cc] of cells) owner[cr][cc] = id;
+        pieces[id].push(...cells);
+        continue;
+      }
+      for (const [cr, cc] of cells) owner[cr][cc] = pieces.length;
       pieces.push(cells);
       if (pieces.length > maxPieces) return null;
     }
   }
   return pieces;
+}
+
+function pickHost(cells, owner, pieces, maxSize) {
+  const hosts = [];
+  for (const [r, c] of cells) {
+    for (const [dr, dc] of [[1, 0], [-1, 0], [0, 1], [0, -1]]) {
+      const id = owner[r + dr]?.[c + dc];
+      if (id !== undefined && id !== null && pieces[id].length + cells.length <= maxSize) hosts.push(id);
+    }
+  }
+  return hosts.length ? pick(hosts) : null;
 }
 
 function emptyNeighbors(cells, taken) {
@@ -839,7 +1037,7 @@ $('saveForm').addEventListener('submit', async (event) => {
   button.disabled = true;
   try {
     const saved = await postScore({ name, round: game.roundIndex, empty, seconds });
-    allScores = [...allScores, saved];
+    await refreshScores();
     $('saveForm').hidden = true;
     $('resultScores').innerHTML = '';
     renderScoreTable($('resultScores'), game.roundIndex, 10, saved.id);
@@ -965,6 +1163,115 @@ const SONGS = [
              76, null, 79, null, 76, null, 71, null,
              72, null, 76, null, 81, null, null, null],
   },
+  // Rounds 13-24 are scary "boss" songs, played by playDarkStep (dark: true).
+  { // Round 13: a slow, sneaky march in D minor (Dm, Bb, Gm, A)
+    bpm: 80, drums: true, dark: true,
+    chords: [[62, 65, 69], [58, 62, 65], [55, 58, 62], [57, 61, 64]],
+    bass: [38, 46, 43, 45],
+    melody: [74, null, 74, 72, 74, null, 77, null,
+             70, null, 69, null, 65, null, null, null,
+             67, null, 70, null, 74, null, 72, 70,
+             69, null, 73, null, 76, null, null, null],
+  },
+  { // Round 14: creeping footsteps in E minor (Em, C, Am, B)
+    bpm: 84, drums: true, dark: true,
+    chords: [[64, 67, 71], [60, 64, 67], [57, 60, 64], [59, 63, 66]],
+    bass: [40, 36, 45, 47],
+    melody: [76, null, 71, null, 67, 71, 76, null,
+             72, null, 67, null, 64, null, null, null,
+             69, 72, 76, null, 72, null, 69, null,
+             71, null, 75, null, 78, null, 75, null],
+  },
+  { // Round 15: an empty, echoing hall in C minor (Cm, Ab, Fm, G)
+    bpm: 70, drums: true, dark: true,
+    chords: [[60, 63, 67], [60, 63, 68], [60, 65, 68], [59, 62, 67]],
+    bass: [36, 44, 41, 43],
+    melody: [72, null, null, 75, 74, null, 72, null,
+             68, null, null, null, 67, null, 63, null,
+             65, null, 68, null, 72, null, 71, null,
+             67, null, null, null, 62, null, null, null],
+  },
+  { // Round 16: something lurking underwater in A minor (Am, F, Dm, E)
+    bpm: 84, drums: true, dark: true,
+    chords: [[57, 60, 64], [57, 60, 65], [57, 62, 65], [56, 59, 64]],
+    bass: [45, 41, 38, 40],
+    melody: [69, 72, 76, null, 75, null, 76, null,
+             77, null, 76, null, 72, null, 69, null,
+             74, null, 77, null, 81, null, 77, 74,
+             76, null, 71, null, 68, null, null, null],
+  },
+  { // Round 17: a dark forest in G minor (Gm, Eb, Cm, D)
+    bpm: 88, drums: true, dark: true,
+    chords: [[55, 58, 62], [55, 58, 63], [55, 60, 63], [54, 57, 62]],
+    bass: [43, 39, 36, 38],
+    melody: [67, null, 70, null, 74, null, 75, 74,
+             70, null, 67, null, 63, null, null, null,
+             72, null, 75, null, 79, null, 75, 72,
+             74, null, 66, null, 69, null, 74, null],
+  },
+  { // Round 18: a countdown in F minor (Fm, Db, Bbm, C)
+    bpm: 72, drums: true, dark: true,
+    chords: [[53, 56, 60], [53, 56, 61], [53, 58, 61], [52, 55, 60]],
+    bass: [41, 37, 46, 36],
+    melody: [72, null, null, null, 68, null, 65, null,
+             73, null, 72, null, 68, null, null, null,
+             70, null, 73, null, 77, null, 73, null,
+             72, null, 67, null, 64, null, null, null],
+  },
+  { // Round 19: the evil king's throne room in B minor (Bm, G, Em, F#)
+    bpm: 90, drums: true, dark: true,
+    chords: [[59, 62, 66], [59, 62, 67], [59, 64, 67], [58, 61, 66]],
+    bass: [47, 43, 40, 42],
+    melody: [71, 74, 78, null, 74, null, 71, null,
+             79, null, 78, null, 74, null, 71, null,
+             76, null, 79, null, 83, null, 79, 76,
+             78, null, 73, null, 70, null, null, null],
+  },
+  { // Round 20: a haunted house in D minor (Dm, C#dim, Dm, A)
+    bpm: 84, drums: true, dark: true,
+    chords: [[62, 65, 69], [61, 64, 67], [62, 65, 69], [57, 61, 64]],
+    bass: [38, 37, 38, 45],
+    melody: [74, null, 73, null, 74, null, 77, null,
+             76, null, 73, null, 67, null, null, null,
+             74, 77, 81, null, 77, null, 74, null,
+             73, null, 76, null, 69, null, null, null],
+  },
+  { // Round 21: a fast storm in E minor (Em, D, C, B)
+    bpm: 92, drums: true, dark: true,
+    chords: [[64, 67, 71], [62, 66, 69], [60, 64, 67], [59, 63, 66]],
+    bass: [40, 38, 36, 35],
+    melody: [76, null, 76, 79, 78, null, 76, null,
+             74, null, 78, null, 81, null, 78, null,
+             79, null, 76, null, 72, null, 76, null,
+             75, null, 71, null, 66, null, null, null],
+  },
+  { // Round 22: falling down a spiral in C minor (Cm, Bb, Ab, G)
+    bpm: 86, drums: true, dark: true,
+    chords: [[60, 63, 67], [58, 62, 65], [60, 63, 68], [59, 62, 67]],
+    bass: [36, 46, 44, 43],
+    melody: [72, 75, 79, null, 75, null, 72, null,
+             74, null, 70, null, 65, null, 70, null,
+             68, null, 72, null, 75, null, 80, null,
+             79, null, 74, null, 71, null, null, null],
+  },
+  { // Round 23: a spooky dungeon in A minor (Am, Dm, E, Am)
+    bpm: 76, drums: true, dark: true,
+    chords: [[57, 60, 64], [57, 62, 65], [56, 59, 64], [57, 60, 64]],
+    bass: [33, 38, 40, 45],
+    melody: [69, null, null, 72, 71, null, 69, null,
+             74, null, 77, null, 74, null, null, null,
+             76, null, 75, null, 71, null, 68, null,
+             69, null, null, null, 64, null, null, null],
+  },
+  { // Round 24: the final boss of Snug Blocks, fast and fierce in D minor (Dm, Bb, Edim, A)
+    bpm: 96, drums: true, dark: true,
+    chords: [[62, 65, 69], [58, 62, 65], [58, 64, 67], [57, 61, 64]],
+    bass: [38, 34, 40, 33],
+    melody: [74, 74, null, 74, 77, null, 76, 74,
+             74, null, 70, null, 65, null, 70, null,
+             76, null, 70, null, 67, null, 76, null,
+             73, null, 76, null, 81, null, null, null],
+  },
 ];
 const ARPEGGIO = [0, 1, 2, 1, 0, 1, 2, 1]; // which chord note plays on each eighth
 
@@ -1006,6 +1313,7 @@ function scheduleNotes() {
 
 // Everything that sounds on one eighth note.
 function playStep(song, i, time, eighth) {
+  if (song.dark) return playDarkStep(song, i, time, eighth);
   const bar = Math.floor(i / 8);
   const beat = i % 8;
   const chord = song.chords[bar];
@@ -1022,46 +1330,72 @@ function playStep(song, i, time, eighth) {
   if (beat % 2 === 1) playHat(time);
 }
 
-function playNote(midi, time, duration, wave, volume, attack = 0.02) {
-  if (midi === null) return;
+// Boss songs (rounds 13-24) are slow and scary: everything an octave or two lower,
+// a muffled growling lead, a dark chord with a clashing "tritone" note, a deep bass
+// pulse, a heartbeat drum and a big bell that tolls at the start of bars 1 and 3.
+function playDarkStep(song, i, time, eighth) {
+  const bar = Math.floor(i / 8);
+  const beat = i % 8;
+  const chord = song.chords[bar];
+  const low = song.bass[bar] >= 40 ? song.bass[bar] - 12 : song.bass[bar];
+  const melody = song.melody[i];
+
+  if (melody !== null) playDeepNote(melody - 12, time, eighth * 2.2, 0.16, 1200);
+  if (beat === 0) {
+    for (const note of chord) playDeepNote(note - 12, time, eighth * 8, 0.05, 500, 0.5);
+    playDeepNote(low + 18, time, eighth * 8, 0.04, 500, 0.8); // the clashing tritone
+    playDeepNote(low, time, eighth * 8, 0.14, 250, 0.3); // long low drone
+  }
+  if (beat % 2 === 0) playDeepNote(low + 12, time, eighth * 0.9, 0.09, 350); // bass pulse
+  if (beat === 0 && bar % 2 === 0) playBell(song.bass[bar] + 24, time);
+
+  if (beat === 0 || beat === 4) playBoom(time, 0.6);
+  if (beat === 1 || beat === 5) playBoom(time, 0.35); // ba-BOOM, like a heartbeat
+}
+
+// A sawtooth through a low-pass filter: dark, heavy and growly instead of bright.
+function playDeepNote(midi, time, duration, volume, cutoff, attack = 0.02) {
   const osc = music.ctx.createOscillator();
+  const filter = music.ctx.createBiquadFilter();
   const gain = music.ctx.createGain();
-  osc.type = wave;
+  osc.type = 'sawtooth';
   osc.frequency.value = 440 * 2 ** ((midi - 69) / 12);
+  filter.type = 'lowpass';
+  filter.frequency.value = cutoff;
   gain.gain.setValueAtTime(0, time);
   gain.gain.linearRampToValueAtTime(volume, time + attack);
   gain.gain.exponentialRampToValueAtTime(0.001, time + duration);
-  osc.connect(gain).connect(music.master);
+  osc.connect(filter).connect(gain).connect(music.master);
   osc.start(time);
   osc.stop(time + duration + 0.05);
 }
 
-// A soft "thump": a low tone that drops in pitch quickly.
-function playKick(time) {
+// A huge low drum hit that drops in pitch, deeper and longer than the normal kick.
+function playBoom(time, volume) {
   const osc = music.ctx.createOscillator();
   const gain = music.ctx.createGain();
-  osc.frequency.setValueAtTime(110, time);
-  osc.frequency.exponentialRampToValueAtTime(45, time + 0.15);
-  gain.gain.setValueAtTime(0.35, time);
-  gain.gain.exponentialRampToValueAtTime(0.001, time + 0.2);
+  osc.frequency.setValueAtTime(90, time);
+  osc.frequency.exponentialRampToValueAtTime(30, time + 0.5);
+  gain.gain.setValueAtTime(volume, time);
+  gain.gain.exponentialRampToValueAtTime(0.001, time + 0.6);
   osc.connect(gain).connect(music.master);
   osc.start(time);
-  osc.stop(time + 0.25);
+  osc.stop(time + 0.65);
 }
 
-// A quiet "tss": a tiny burst of hiss with only the high part kept.
-function playHat(time) {
-  const source = music.ctx.createBufferSource();
-  const filter = music.ctx.createBiquadFilter();
-  const gain = music.ctx.createGain();
-  source.buffer = music.noise;
-  filter.type = 'highpass';
-  filter.frequency.value = 7000;
-  gain.gain.setValueAtTime(0.05, time);
-  gain.gain.exponentialRampToValueAtTime(0.001, time + 0.05);
-  source.connect(filter).connect(gain).connect(music.master);
-  source.start(time);
-  source.stop(time + 0.06);
+// A big creepy bell: a few out-of-tune overtones that ring for a long time.
+function playBell(midi, time) {
+  const base = 440 * 2 ** ((midi - 69) / 12);
+  for (const [ratio, volume] of [[1, 0.08], [2.76, 0.04], [5.4, 0.02]]) {
+    const osc = music.ctx.createOscillator();
+    const gain = music.ctx.createGain();
+    osc.frequency.value = base * ratio;
+    gain.gain.setValueAtTime(volume, time);
+    gain.gain.exponentialRampToValueAtTime(0.001, time + 3);
+    osc.connect(gain).connect(music.master);
+    osc.start(time);
+    osc.stop(time + 3.05);
+  }
 }
 
 function makeNoiseBuffer(ctx) {
